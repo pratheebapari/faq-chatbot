@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FAQ Chatbot</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f1117; color: #e0e0e0; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    h1 { font-size: 1.4rem; letter-spacing: 0.1em; color: #7c83fd; margin-bottom: 1.5rem; text-transform: uppercase; }
+    #chat-box { width: 480px; height: 420px; background: #1a1d2e; border-radius: 12px; padding: 1.2rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.8rem; }
+    .bubble { max-width: 80%; padding: 0.7rem 1rem; border-radius: 10px; font-size: 0.9rem; line-height: 1.5; }
+    .user { background: #7c83fd; color: #fff; align-self: flex-end; border-bottom-right-radius: 2px; }
+    .bot { background: #252840; color: #d0d0d0; align-self: flex-start; border-bottom-left-radius: 2px; }
+    .score { font-size: 0.7rem; color: #7c83fd; margin-top: 0.3rem; font-family: monospace; }
+    .score-bar { height: 3px; background: #7c83fd; border-radius: 2px; margin-top: 4px; transition: width 0.4s ease; }
+    #input-area { display: flex; gap: 0.6rem; margin-top: 1rem; width: 480px; }
+    #user-input { flex: 1; padding: 0.75rem 1rem; border-radius: 8px; border: none; background: #1a1d2e; color: #e0e0e0; font-size: 0.9rem; outline: none; }
+    #send-btn { padding: 0.75rem 1.4rem; background: #7c83fd; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+    #send-btn:hover { background: #5c63d8; }
+  </style>
+</head>
+<body>
+  <h1>FAQ Chatbot</h1>
+  <div id="chat-box">
+    <div class="bubble bot">Hi! Ask me anything and I'll find the best answer from our FAQ.</div>
+  </div>
+  <div id="input-area">
+    <input id="user-input" type="text" placeholder="Type your question..." />
+    <button id="send-btn">Send</button>
+  </div>
+
+  <script>
+    const chatBox = document.getElementById('chat-box');
+    const input = document.getElementById('user-input');
+    const btn = document.getElementById('send-btn');
+
+    function addBubble(text, type, score = null) {
+      const bubble = document.createElement('div');
+      bubble.className = `bubble ${type}`;
+      bubble.textContent = text;
+      if (score !== null) {
+        const scoreEl = document.createElement('div');
+        scoreEl.className = 'score';
+        scoreEl.textContent = `Match confidence: ${(score * 100).toFixed(0)}%`;
+        const bar = document.createElement('div');
+        bar.className = 'score-bar';
+        bar.style.width = `${score * 100}%`;
+        bubble.appendChild(scoreEl);
+        bubble.appendChild(bar);
+      }
+      chatBox.appendChild(bubble);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const msg = input.value.trim();
+      if (!msg) return;
+      addBubble(msg, 'user');
+      input.value = '';
+      const res = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg })
+      });
+      const data = await res.json();
+      addBubble(data.answer, 'bot', data.score);
+    }
+
+    btn.addEventListener('click', sendMessage);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') sendMessage(); });
+  </script>
+</body>
+</html>
